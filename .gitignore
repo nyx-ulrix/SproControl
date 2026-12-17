@@ -11,3 +11,5 @@ graphify-out/cost.json
 graphify-out/.graphify_*
 .claude/
 *.log
+node_modules/
+package-lock.json

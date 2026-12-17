@@ -1,0 +1,14 @@
+{
+  "name": "sprocontrol",
+  "type": "static",
+  "root": ".",
+  "entry": "k2.html",
+  "build": null,
+  "start": null,
+  "port_env": null,
+  "health": "/k2.html",
+  "demo_path": "/k2.html?demo",
+  "byo_keys": false,
+  "env_needed": [],
+  "notes": "Single HTML page, no build. Must be served over HTTPS (Web Bluetooth needs a secure context). /k2.html talks to a real iKape K2 in Chrome/Edge; /k2.html?demo runs against a simulated machine. index.html redirects to the demo."
+}

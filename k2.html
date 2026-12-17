@@ -889,6 +889,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);-webkit-font-s
   var lastAuto=0;
   function autoConnect(){if(connected||Date.now()-lastAuto<2000)return;lastAuto=Date.now();connect();}
   if(window.AndroidBle)setTimeout(autoConnect,400);
+  // k2.html?demo: a simulated K2 (demo/mock-k2.js) behind a fake Web Bluetooth, for trying the page without the machine. Never in the APK.
+  if(!window.AndroidBle&&/[?&]demo\b/.test(location.search)){var ds=document.createElement('script');ds.src='demo/mock-k2.js';ds.onload=function(){setTimeout(connect,400);};document.head.appendChild(ds);}
 
   async function connect(){
     if(window.AndroidBle){if(connected)AndroidBle.disconnect();

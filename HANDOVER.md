@@ -24,7 +24,8 @@ owner's portfolio entry is live at liewjiaen.com (repo `nyx-ulrix/liewjiaen.com`
 | Build script (release / `-Debug` / `-Install`) | `android/build.ps1` (Windows), `android/build.sh` (Linux: `--debug`, `--install`; never creates a key) |
 | Python encoder/decoder + `send()` over bleak, self-check | `pcm_protocol.py` |
 | Page self-test (43 checks, captured frames) | `tests/page_test.html` + `tests/page_test.js` |
-| Screenshots, brew clip | `docs/img/`, `docs/brew-demo.mp4` |
+| Screenshots, demo clips, docs | `docs/img/`, `docs/media/` (`android-brew-demo.mp4`, browser demo), `docs/guides/`, `docs/reference/` |
+| Simulated machine for the browser (`k2.html?demo`), media recorder | `demo/mock-k2.js`, `tests/record-demo.js` |
 | Code knowledge graph (graphify, published) | `graphify-out/GRAPH_REPORT.md`, `graph.html`, `graph.json` |
 | Release signing key (not in the repo, back it up) | `~/.android/sprocontrol-release.jks` + `.pass` beside it |
 | Owner's machine | `HI-T-1292G0_B526`, address `80:F4:16:6D:B5:26`; bonded on the owner's OPPO |

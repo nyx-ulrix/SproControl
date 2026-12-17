@@ -5,6 +5,20 @@ home-screen widget, the same UI as a browser page over Web Bluetooth, and a smal
 The machine's Bluetooth protocol was recovered by reverse-engineering the official app and then
 verified byte-for-byte against the real machine; the full write-up is in [PROTOCOL.md](PROTOCOL.md).
 
+> **Skills demonstrated:** Bluetooth LE protocol reverse engineering (Flutter/Dart AOT disassembly with
+> blutter, `adb logcat` capture, guess-and-check against hardware) · Android in plain Java without Gradle
+> (GATT client, WebView JS bridge, App Widgets, foreground service, signed self-updater) · Web Bluetooth ·
+> vanilla JS/SVG UI · Python (`bleak`) · test-driven protocol work with captured frames.
+> **Languages:** Java, JavaScript, HTML/CSS, Python, PowerShell/Bash.
+
+**Download:** [latest APK](https://github.com/nyx-ulrix/SproControl/releases/latest) ·
+**Try it in a browser:** open `k2.html?demo` (a simulated machine, no hardware needed; see
+[docs/guides/browser.md](docs/guides/browser.md)) · **Docs:** [docs/](docs/README.md)
+
+<p align="center">
+  <img src="docs/media/web-demo.gif" width="260" alt="Browser version against the simulated machine: connect, set the temperature, Heat &amp; Extract, pre-soak countdown, stop">
+</p>
+
 <p align="center">
   <img src="docs/img/app-main.jpg" width="19%" alt="Main screen, connected">
   <img src="docs/img/app-heating.jpg" width="19%" alt="Heating: the colour climbs with the water temperature">
@@ -27,7 +41,8 @@ verified byte-for-byte against the real machine; the full write-up is in [PROTOC
 </p>
 
 A 40 s mock brew (heating, pre-soak, hold, extraction, done) recorded on an emulator with the
-machine's own frames replayed: [docs/brew-demo.mp4](docs/brew-demo.mp4).
+machine's own frames replayed: [docs/media/android-brew-demo.mp4](docs/media/android-brew-demo.mp4).
+The browser version against the simulated machine: [docs/media/web-demo.mp4](docs/media/web-demo.mp4).
 
 > This project is not affiliated with the machine's maker. It drives a heater and a pump; use it at
 > your own risk and keep the machine's own safety rules in mind.
@@ -342,7 +357,7 @@ not the page.
 - Device names reach the page JSON-quoted, never as code; preset names are rendered as text.
 - Release builds are not debuggable and are signed with a dedicated key; backups are disabled.
 - The widget's receiver is not exported and its intents are explicit and immutable.
-- No background work: no polling, no services, one inexact alarm to clear the final brew time.
+- No background polling. The one service is the widgets' held link (a visible foreground service that ends after ten quiet minutes), plus one inexact alarm to clear the final brew time.
 
 ## Platforms and what runs where
 
@@ -399,14 +414,26 @@ the port with `adb reverse tcp:8765 tcp:8765`.
 | `fonts/` | Nunito (SIL OFL 1.1) |
 | `pcm_protocol.py` | Frame encoder, reply decoder, `bleak` sender |
 | `PROTOCOL.md` | The recovered protocol, with live verification notes |
-| `tests/` | Browser self-check for the page |
-| `docs/` | Screenshots and the demo clip |
+| `tests/` | Browser self-check for the page; `record-demo.js` (Playwright) for the demo media |
+| `docs/` | Guides, reference (protocol, bridge, Python), troubleshooting; `docs/img/` Android screenshots, `docs/media/` demo videos and browser screenshots |
+| `demo/mock-k2.js` | Simulated K2 behind a fake Web Bluetooth (`k2.html?demo`) |
+| `deploy/deployer.json` | Static-hosting manifest for the browser version |
+| `index.html` | Redirects to the demo |
+
+## Documentation
+
+| | |
+|---|---|
+| Tutorials | [Getting started](docs/guides/getting-started.md) · [Exploring the protocol from a laptop](docs/guides/exploring-the-protocol.md) |
+| How-to | [Browser version and demo](docs/guides/browser.md) · [Widgets](docs/guides/widgets.md) · [Build, test, release](docs/guides/build-and-release.md) |
+| Reference | [BLE protocol](docs/reference/ble-protocol.md) · [JS bridge and stored state](docs/reference/js-bridge.md) · [`pcm_protocol.py`](docs/reference/python.md) · [PROTOCOL.md](PROTOCOL.md) |
+| Help | [Troubleshooting and FAQ](docs/troubleshooting.md) |
 
 ## Code map
 
 [`graphify-out/`](graphify-out/) holds a knowledge graph of the code, built with
 [graphify](https://github.com/safishamsi/graphify): every class, function and call extracted from the
-Java, JavaScript and Python (231 nodes, 583 edges, 8 communities). [`GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md)
+Java, JavaScript and Python, plus the docs' structure (390 nodes, 753 edges, 21 communities). [`GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md)
 is the plain-language summary (hubs, communities, surprising links); [`graph.html`](graphify-out/graph.html) is
 the interactive view, a single file that opens in any browser
 ([preview](https://raw.githack.com/nyx-ulrix/SproControl/master/graphify-out/graph.html)); `graph.json` is the

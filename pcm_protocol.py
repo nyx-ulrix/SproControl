@@ -156,6 +156,8 @@ if __name__ == "__main__":
     assert preset_temperature(92) == bytes.fromhex("7F 00 06 61 16 C6")  # 92 °C -> 198 °F
     assert work_params(1, 5, 3, 30) == bytes.fromhex("7F 00 09 C7 18 01 05 03 1E")
     assert work_params(1, 5, 3) == bytes.fromhex("7F 00 08 A8 18 01 05 03")
+    assert work_params(2, 0, 0, 30) == bytes.fromhex("7F 00 09 C0 18 02 00 00 1E")  # purge 30 s, flow high
+    assert frame(GET_CUPS, b"\x00") == bytes.fromhex("7F 00 06 8B 06 00")
     # 2026-10-13 14:30:05 is a Tuesday (2)
     assert set_time(datetime(2026, 10, 13, 14, 30, 5)) == frame(SET_TIME, bytes((2, 10, 13, 6, 14, 30, 5)))
     assert len(handshake(datetime.now())) == 7

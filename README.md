@@ -11,7 +11,7 @@ verified byte-for-byte against the real machine; the full write-up is in [PROTOC
 > vanilla JS/SVG UI · Python (`bleak`) · test-driven protocol work with captured frames.
 > **Languages:** Java, JavaScript, HTML/CSS, Python, PowerShell/Bash.
 
-**Download:** [latest APK](https://github.com/nyx-ulrix/SproControl/releases/latest) ·
+**Download:** [SproControl 1.0.7 APK](https://github.com/nyx-ulrix/SproControl/releases/download/v1.0.7/SproControl-1.0.7.apk) ([all releases](https://github.com/nyx-ulrix/SproControl/releases)) ·
 **Try it in a browser:** open `k2.html?demo` (a simulated machine, no hardware needed; see
 [docs/guides/browser.md](docs/guides/browser.md)) · **Docs:** [docs/](docs/README.md)
 

@@ -19,7 +19,7 @@
   check('start heat+extract', H(k.frame(0x02, [1, 1])) === '7f 00 07 8a 02 01 01');
   check('work params', H(k.frame(0x18, [1, 5, 3, 30])) === '7f 00 09 c7 18 01 05 03 1e');
 
-  k2Native.ready('Hi-t-1292G0_XXXX'); await sleep(350);
+  k2Native.ready('Hi-t-1292G0_0000'); await sleep(350);
   sent.length = 0;
   // a lost handshake reply is asked for again
   check('missing replies re-queried', await until(() => sent.includes('7f 00 05 99 15') && sent.includes('7f 00 05 9b 17'), 2500));
@@ -99,7 +99,7 @@
   document.querySelector('.mode.purge').click();
   await until(() => sent.includes('7f 00 07 8b 02 02 01'));
   k2Native.gone(); await sleep(50);
-  sent.length = 0; k2Native.ready('Hi-t-1292G0_XXXX'); await sleep(350);
+  sent.length = 0; k2Native.ready('Hi-t-1292G0_0000'); await sleep(350);
   k.feed(fr(0x00, [1, 69, 2, 49, 0, 0])); k.feed(fr(0x17, [2, 0, 0, 10, 0, 0, 10, 30, 30, 250]));
   check('interrupted purge restored on reconnect', await until(() => sent.includes('7f 00 09 aa 18 02 07 07 fa')));
   k.feed(fr(0x17, [2, 7, 0, 10, 7, 0, 10, 250, 30, 250])); k.feed(fr(0x15, [100, 204, 197])); await sleep(50);

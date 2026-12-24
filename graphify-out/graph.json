@@ -2443,7 +2443,7 @@
       "norm_label": "1. where everything is"
     },
     {
-      "label": "2. Owner rules (never break)",
+      "label": "2. Project rules",
       "file_type": "document",
       "source_file": "HANDOVER.md",
       "source_location": "L33",
@@ -2451,7 +2451,7 @@
       "id": "handover_2_owner_rules_never_break",
       "community": 14,
       "community_name": "SproControl \u2014 Handover (2026-10-20)",
-      "norm_label": "2. owner rules (never break)"
+      "norm_label": "2. project rules"
     },
     {
       "label": "3. Build, test, install, release",
@@ -2487,7 +2487,7 @@
       "norm_label": "5. gotchas learned the hard way"
     },
     {
-      "label": "6. Where the last session stopped",
+      "label": "6. Current status",
       "file_type": "document",
       "source_file": "HANDOVER.md",
       "source_location": "L140",
@@ -2495,7 +2495,7 @@
       "id": "handover_6_where_the_last_session_stopped",
       "community": 14,
       "community_name": "SproControl \u2014 Handover (2026-10-20)",
-      "norm_label": "6. where the last session stopped"
+      "norm_label": "6. current status"
     },
     {
       "label": "PROTOCOL.md",

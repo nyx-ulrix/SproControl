@@ -114,7 +114,7 @@ Nodes (3): onWrite(), writeValueWithoutResponse(), writeValueWithResponse()
 
 ### Community 14 - "SproControl — Handover (2026-10-20)"
 Cohesion: 0.25
-Nodes (7): 1. Where everything is, 2. Owner rules (never break), 3. Build, test, install, release, 4. How it behaves (state on 2026-10-20, v1.0.5), 5. Gotchas learned the hard way, 6. Where the last session stopped, SproControl — Handover (2026-10-20)
+Nodes (7): 1. Where everything is, 2. Project rules, 3. Build, test, install, release, 4. How it behaves (state on 2026-10-20, v1.0.5), 5. Gotchas learned the hard way, 6. Current status, SproControl — Handover (2026-10-20)
 
 ### Community 15 - "Building, testing and releasing"
 Cohesion: 0.29

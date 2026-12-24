@@ -1,6 +1,6 @@
 # SproControl — Handover (2026-10-20)
 
-Working notes for whoever picks the project up next. Start here, then read the [docs index](docs/README.md).
+Notes for picking the project up. Start here, then read the [docs index](docs/README.md).
 Sections 4 to 6 describe the project on the dates shown.
 
 SproControl is an open controller for the **iKape K2** portable espresso machine: an Android app
@@ -29,23 +29,16 @@ owner's portfolio entry is live at liewjiaen.com (repo `nyx-ulrix/liewjiaen.com`
 | Simulated machine for the browser (`k2.html?demo`), media recorder | `demo/mock-k2.js`, `tests/record-demo.js` |
 | Code knowledge graph (graphify, published) | `graphify-out/GRAPH_REPORT.md`, `graph.html`, `graph.json` |
 | Release signing key (not in the repo, back it up) | `~/.android/sprocontrol-release.jks` + `.pass` beside it |
-| Test machine | An iKape K2; it advertises as `HI-T-…`. Bonded on the owner's OPPO |
+| Test machine | An iKape K2; it advertises as `HI-T-…` |
 
-## 2. Owner rules (never break)
+## 2. Project rules
 
-- **No AI attribution anywhere**: not in commits (no trailers), not in the README, not in the portfolio.
 - **Never commit the HappyGo XAPK/APK** or any APK (`.gitignore` covers it); the release APK goes only
   into the GitHub release as an asset.
 - **Never pair/bond the app with the machine** (`createBond` was removed; connect by bonded device if
   one exists, else by the remembered address and address type). Widgets never scan, so never ask for location.
 - **Do not change the machine's settings on connect**: the app adopts what the machine holds and only
   names it if a preset matches. Only a confirmed set in the app changes the widgets' brew state.
-- **Ship only when told**, and only after the owner has tested on the phone when they said so; "don't
-  release yet" means keep the release as a draft (`gh release edit vX --draft`).
-- Don't enter the phone's PIN; don't look at or keep screenshots of the owner's other apps/home screen
-  beyond the widget crop; the calendar widget seen once was deleted from the scratchpad.
-- Portfolio text must tell the real recovery story (Wireshark blocked, nRF Connect, logcat, blutter,
-  guess and check) and never say the app was "pulled apart"; the owner edited that wording twice.
 
 ## 3. Build, test, install, release
 
@@ -58,12 +51,11 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
 
 - Page tests: serve the repo (`python -m http.server 8765`) and open `tests/page_test.html`, or headless:
   `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --virtual-time-budget=60000 --dump-dom http://localhost:8765/tests/page_test.html` then count `PASS` lines (43 of 43 on 2026-12-24).
-  The desktop app's browser pane was blocked by the login manager late in the last session; headless Chrome is the fallback.
 - Protocol self-check: `python pcm_protocol.py`.
 - Release: bump `versionCode`/`versionName` in the manifest, build release, `git push`, then
   `gh release create vX.Y.Z <apk> --latest --notes "...\n\nsha256 <hex>"`. The in-app updater reads
   `releases/latest`: tag, `.apk` asset, and that `sha256` line, and checks the signing certificate.
-  All releases before 1.0.0 were deleted on the owner's request; history restarts at v1.0.0 (2026-10-14).
+  All releases before 1.0.0 were deleted; history restarts at v1.0.0 (2026-10-14).
 - Phone: OPPO on ColorOS, Android 14. Its USB link drops every few minutes; retry.
   Emulator `Pixel_7a` (`emulator-5554`, Android 16, no Bluetooth) is good for layout/state screenshots.
 - Driving the page from the shell: `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`
@@ -75,7 +67,7 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
   call `AndroidBle.setOffset(0)` over DevTools to redraw. Shell broadcasts to a dead process start it on
   the OPPO but not on the Android 16 emulator.
 - Talking to the machine from the laptop: `bleak` is installed; scratch scripts `k2set.py` (set
-  temp/soak/hold), `k2read.py`, `k2purgetest.py` pattern in the session scratchpad; the K2 accepts one
+  temp/soak/hold), `k2read.py`, `k2purgetest.py` (not in the repo); the K2 accepts one
   central, so kill the phone app first.
 
 ## 4. How it behaves (state on 2026-10-20, v1.0.5)
@@ -137,7 +129,7 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
 - Two GATT clients from one process share notifications; an in-flight widget tap keeps its own link
   for up to 8 s after the app takes over.
 
-## 6. Where the last session stopped
+## 6. Current status
 
 - 2026-12-18: docs, demo mode and the static deploy manifest added.
 - 2026-11-14: v1.0.7 released. The timer survives a dropped link, short purges are timed from the press, and the
@@ -150,6 +142,6 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
   `docs/architecture.md`) and the code map were added.
 - Not verified on the phone since 1.0.3: the 30 s post-cycle drop, the 92 °C default migration, the
   pump-timer rule (needs a real Heat & Extract with `adb logcat -s K2:I` to tune `pumpOn()`).
-- Ideas the owner has not asked for (do not build unless asked): a pump bit in status byte `d[0]`
+- Open ideas: a pump bit in status byte `d[0]`
   (seen `01` only) is still unidentified; the purge seconds above 250 are accepted by the machine but
   capped in the UI.

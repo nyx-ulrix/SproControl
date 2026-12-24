@@ -4,7 +4,7 @@
 
 **An open, offline controller for the iKape K2 portable espresso machine.**
 
-[Download the APK](https://github.com/nyx-ulrix/SproControl/releases/download/v1.0.7/SproControl-1.0.7.apk) · [All releases](https://github.com/nyx-ulrix/SproControl/releases) · [Try the demo](docs/guides/browser.md) · [Documentation](docs/README.md) · [How the protocol was recovered](docs/reverse-engineering.md)
+[Live demo (simulated machine)](https://sprocontrol.liewjiaen.com/k2.html?demo) · [Download the APK](https://github.com/nyx-ulrix/SproControl/releases/download/v1.0.7/SproControl-1.0.7.apk) · [All releases](https://github.com/nyx-ulrix/SproControl/releases) · [Browser guide](docs/guides/browser.md) · [Documentation](docs/README.md) · [How the protocol was recovered](docs/reverse-engineering.md)
 
 ![Android](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-no_Gradle-ED8B00?logo=openjdk&logoColor=white)

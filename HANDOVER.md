@@ -1,18 +1,19 @@
 # SproControl — Handover (2026-10-20)
 
-Start a new chat in `C:\Users\owner\Github\SproControl` and say: **"Read HANDOVER.md, then continue."**
+Working notes for whoever picks the project up next. Start here, then read the [docs index](docs/README.md).
+Sections 4 to 6 describe the project on the dates shown.
 
 SproControl is an open controller for the **iKape K2** portable espresso machine: an Android app
 (`SproCtrl`, a single-page WebView UI with a Java BLE bridge, no Gradle), two home-screen widgets,
 a Web Bluetooth browser version and a Python encoder/decoder, all built on the machine's recovered
-BLE protocol (`PROTOCOL.md`). Public repo `nyx-ulrix/SproControl`; latest release **v1.0.6**; the
+BLE protocol (`PROTOCOL.md`). Public repo `nyx-ulrix/SproControl`; latest release **v1.0.7**; the
 owner's portfolio entry is live at liewjiaen.com (repo `nyx-ulrix/liewjiaen.com`, `docs/data.json`).
 
 ## 1. Where everything is
 
 | What | Where |
 |---|---|
-| Overview, features, diagrams, platforms, build, tests | `README.md` (five Mermaid diagrams: architecture, app session, brew gate, widget tap, one-button cycle) |
+| Overview, features, diagrams, platforms, build, tests | `README.md`; diagrams (parts, app session, brew gate, widget tap, one-button cycle) in `docs/architecture.md`; full behaviour in `docs/features.md`; the recovery story in `docs/reverse-engineering.md` |
 | Protocol, byte by byte, with live quirks | `PROTOCOL.md` |
 | The page (UI + protocol + settings), identical in the APK and the browser | `k2.html` (served in the APK from the private origin `https://app.sprocontrol.local/`) |
 | App: BLE link, JS bridge, lifecycle, updater, widget takeover | `android/src/com/sprocontrol/k2/MainActivity.java` |
@@ -28,12 +29,11 @@ owner's portfolio entry is live at liewjiaen.com (repo `nyx-ulrix/liewjiaen.com`
 | Simulated machine for the browser (`k2.html?demo`), media recorder | `demo/mock-k2.js`, `tests/record-demo.js` |
 | Code knowledge graph (graphify, published) | `graphify-out/GRAPH_REPORT.md`, `graph.html`, `graph.json` |
 | Release signing key (not in the repo, back it up) | `~/.android/sprocontrol-release.jks` + `.pass` beside it |
-| Owner's machine | `HI-T-1292G0_XXXX`, address `AA:BB:CC:DD:EE:FF`; bonded on the owner's OPPO |
+| Test machine | An iKape K2; it advertises as `HI-T-…`. Bonded on the owner's OPPO |
 
 ## 2. Owner rules (never break)
 
 - **No AI attribution anywhere**: not in commits (no trailers), not in the README, not in the portfolio.
-  Commits are authored `Malcolm Liew Jia En <you@example.com>` via `git -c user.name=… -c user.email=…`.
 - **Never commit the HappyGo XAPK/APK** or any APK (`.gitignore` covers it); the release APK goes only
   into the GitHub release as an asset.
 - **Never pair/bond the app with the machine** (`createBond` was removed; connect by bonded device if
@@ -57,14 +57,14 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
 ```
 
 - Page tests: serve the repo (`python -m http.server 8765`) and open `tests/page_test.html`, or headless:
-  `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --virtual-time-budget=60000 --dump-dom http://localhost:8765/tests/page_test.html` then count `PASS` lines (31/31 on 2026-10-20).
+  `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --virtual-time-budget=60000 --dump-dom http://localhost:8765/tests/page_test.html` then count `PASS` lines (43 of 43 on 2026-12-24).
   The desktop app's browser pane was blocked by the login manager late in the last session; headless Chrome is the fallback.
 - Protocol self-check: `python pcm_protocol.py`.
 - Release: bump `versionCode`/`versionName` in the manifest, build release, `git push`, then
   `gh release create vX.Y.Z <apk> --latest --notes "...\n\nsha256 <hex>"`. The in-app updater reads
   `releases/latest`: tag, `.apk` asset, and that `sha256` line, and checks the signing certificate.
   All releases before 1.0.0 were deleted on the owner's request; history restarts at v1.0.0 (2026-10-14).
-- Phone: OPPO on ColorOS, serial `feaaddf7`, Android 14. Its USB link drops every few minutes; retry.
+- Phone: OPPO on ColorOS, Android 14. Its USB link drops every few minutes; retry.
   Emulator `Pixel_7a` (`emulator-5554`, Android 16, no Bluetooth) is good for layout/state screenshots.
 - Driving the page from the shell: `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`
   then `node <scratch>/cdp.js "<expr>"` (needs `{"type":"module"}` beside it). `window.__k2` exposes
@@ -139,12 +139,15 @@ adb -s <serial> install -r android/out/k2.apk # debug over debug is fine; releas
 
 ## 6. Where the last session stopped
 
-- 2026-11-12: v1.0.6 published from the Linux machine `inspiron` (`android/build.sh`; JDK 17 in `~/.local/jdk17`,
-  SDK in `~/Android/Sdk`, release key copied to `~/.android/`, certificate `b085e591…ab65c7` checked). Timer in its own
+- 2026-12-18: docs, demo mode and the static deploy manifest added.
+- 2026-11-14: v1.0.7 released. The timer survives a dropped link, short purges are timed from the press, and the
+  one-button widget returns to its first step whenever the link drops.
+- 2026-11-12: v1.0.6 published from a Linux machine (`android/build.sh`; JDK 17 in `~/.local/jdk17`,
+  SDK in `~/Android/Sdk`, release key copied to `~/.android/`, certificate checked). Timer in its own
   row under the meters, white; final time kept as "Last run" until the next start. Not yet tested on the phone.
 
-- v1.0.5 published (pump-based timers); README has the five diagrams, the platforms table and the code
-  map; `graphify-out` is rebuilt (231 nodes, code only; the document cache had no hits) and pushed.
+- v1.0.5 published (pump-based timers); the five diagrams and the platforms table (now in
+  `docs/architecture.md`) and the code map were added.
 - Not verified on the phone since 1.0.3: the 30 s post-cycle drop, the 92 °C default migration, the
   pump-timer rule (needs a real Heat & Extract with `adb logcat -s K2:I` to tune `pumpOn()`).
 - Ideas the owner has not asked for (do not build unless asked): a pump bit in status byte `d[0]`

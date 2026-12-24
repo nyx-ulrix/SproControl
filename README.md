@@ -1,23 +1,44 @@
+<div align="center">
+
 # SproControl
 
-An open, offline controller for the **iKape K2** portable espresso machine: an Android app with a
-home-screen widget, the same UI as a browser page over Web Bluetooth, and a small Python library.
-The machine's Bluetooth protocol was recovered by reverse-engineering the official app and then
-verified byte-for-byte against the real machine; the full write-up is in [PROTOCOL.md](PROTOCOL.md).
+**An open, offline controller for the iKape K2 portable espresso machine.**
 
-> **Skills demonstrated:** Bluetooth LE protocol reverse engineering (Flutter/Dart AOT disassembly with
-> blutter, `adb logcat` capture, guess-and-check against hardware) · Android in plain Java without Gradle
-> (GATT client, WebView JS bridge, App Widgets, foreground service, signed self-updater) · Web Bluetooth ·
-> vanilla JS/SVG UI · Python (`bleak`) · test-driven protocol work with captured frames.
-> **Languages:** Java, JavaScript, HTML/CSS, Python, PowerShell/Bash.
+[Download the APK](https://github.com/nyx-ulrix/SproControl/releases/download/v1.0.7/SproControl-1.0.7.apk) · [All releases](https://github.com/nyx-ulrix/SproControl/releases) · [Try the demo](docs/guides/browser.md) · [Documentation](docs/README.md) · [How the protocol was recovered](docs/reverse-engineering.md)
 
-**Download:** [SproControl 1.0.7 APK](https://github.com/nyx-ulrix/SproControl/releases/download/v1.0.7/SproControl-1.0.7.apk) ([all releases](https://github.com/nyx-ulrix/SproControl/releases)) ·
-**Try it in a browser:** open `k2.html?demo` (a simulated machine, no hardware needed; see
-[docs/guides/browser.md](docs/guides/browser.md)) · **Docs:** [docs/](docs/README.md)
+![Android](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
+![Java](https://img.shields.io/badge/Java-no_Gradle-ED8B00?logo=openjdk&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-no_dependencies-F7DF1E?logo=javascript&logoColor=black)
+![Bluetooth LE](https://img.shields.io/badge/Bluetooth_LE-GATT-0082FC?logo=bluetooth&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
+</div>
+
+The K2 is controlled from its maker's phone app, and its Bluetooth protocol is not documented. SproControl is for K2 owners who want a small app that works offline and starts a brew from the home screen. It is an Android app with two widgets, the same interface as a browser page, and a Python library. All three use a protocol recovered from the official app and [checked byte for byte](PROTOCOL.md) against a real machine.
 
 <p align="center">
   <img src="docs/media/web-demo.gif" width="260" alt="Browser version against the simulated machine: connect, set the temperature, Heat &amp; Extract, pre-soak countdown, stop">
 </p>
+
+> This project is not affiliated with the machine's maker. It drives a heater and a pump; use it at
+> your own risk and keep the machine's own safety rules in mind.
+
+## Features
+
+- **Four meters on one gauge.** Drag along an arc to set temperature, flow, pre-soak or hold. Each change is read back from the machine and confirmed, or sent again.
+- **Heat, Heat & Extract, Extract and Purge.** A running mode turns the row into one Stop button.
+- **No brew on unconfirmed settings.** The brew buttons stay grey until the machine has read back all five values.
+- **Live readout and brew timer.** Water temperature, battery, charging, faults, and a countdown for pre-soak and hold.
+- **Presets and a temperature offset.** Calibrate against a thermometer. Everything is stored on the phone.
+- **Two home-screen widgets.** One row of buttons, or a single button that steps through a cycle you choose. No need to open the app.
+- **Connects by itself**, and lets go of the machine 30 seconds after you leave.
+- **Offline.** The only network request is the update check, and only when you tap it.
+- **Browser version.** The same page over Web Bluetooth, plus a simulated machine for trying it without hardware.
+
+Every behaviour in full: [docs/features.md](docs/features.md).
+
+## Screenshots
 
 <p align="center">
   <img src="docs/img/app-main.jpg" width="19%" alt="Main screen, connected">
@@ -44,74 +65,19 @@ A 40 s mock brew (heating, pre-soak, hold, extraction, done) recorded on an emul
 machine's own frames replayed: [docs/media/android-brew-demo.mp4](docs/media/android-brew-demo.mp4).
 The browser version against the simulated machine: [docs/media/web-demo.mp4](docs/media/web-demo.mp4).
 
-> This project is not affiliated with the machine's maker. It drives a heater and a pump; use it at
-> your own risk and keep the machine's own safety rules in mind.
+## Skills demonstrated
 
-## What it does
+| Skill | Where to look |
+|---|---|
+| Reverse engineering a Bluetooth LE protocol | Dart disassembly, log capture and guess-and-check: [the full story](docs/reverse-engineering.md) and [`PROTOCOL.md`](PROTOCOL.md) |
+| Android without a framework | GATT client, WebView bridge and lifecycle in [`MainActivity.java`](android/src/com/sprocontrol/k2/MainActivity.java) |
+| Widgets and background limits | One Bluetooth session per tap in [`K2Widget.java`](android/src/com/sprocontrol/k2/K2Widget.java), held by [`LinkService.java`](android/src/com/sprocontrol/k2/LinkService.java) |
+| Designing for unreliable hardware | Read-back, resends and deadlines: [Architecture](docs/architecture.md#how-a-widget-tap-runs) |
+| Security review | Private page origin, validated input, signature-checked updates: [Security notes](docs/architecture.md#security-notes) |
+| Vanilla JavaScript and SVG interface | [`k2.html`](k2.html), one file shared by the app and the browser |
+| Testing with captured frames | [`tests/page_test.js`](tests/page_test.js), [`pcm_protocol.py`](pcm_protocol.py) and the simulated machine in [`demo/mock-k2.js`](demo/mock-k2.js) |
 
-- **Four meters, one gauge.** Temperature, flow speed, pre-soak and hold are concentric arcs with
-  their name and value curved along them; drag along an arc to set it. Extraction time is a straight
-  bar underneath. Every change is sent once, on release, then read back from the machine and
-  confirmed in the title bar (`Temp 92°C saved`), or retried if the machine dropped the write.
-- **Heat, Heat & Extract, Extract, Purge.** Purge runs the pump alone with no pre-soak or hold, for
-  the seconds (1–250; the K2 stores any value although it reports a 30 s minimum) and flow chosen in Settings (30 s and the brew's own flow by default); the temperature is
-  never touched. The settings it replaced are kept on the phone and put back when it ends or is stopped,
-  or, if it was interrupted, on the next connect or widget tap; if the machine already holds the purge
-  settings nothing is swapped. Any running mode turns the row into one Stop button. Connecting never
-  changes what the machine holds: the app adopts the machine's settings and names them if a preset
-  matches.
-- **Live readout.** Water temperature, battery and charging state from the machine's status frames
-  (about one per second). While heating, the preset part of the arc turns grey and the colour climbs
-  with the water temperature, with bubbles rising from it.
-- **Brew timer and phases.** The pre-soak and hold arcs count down during a brew; the phase sits under the
-  readout and a large elapsed timer in its own row under the meters; the final time stays there (as
-  "Last run") until the next start: a purge, an extraction or a heat.
-- **Presets.** Name and save the current settings; the last-used preset is re-applied on connect and
-  its name sits under the temperature and in the widget. A **Default** preset with the machine's
-  default (92 °C, flow high, pre-soak 7 s, hold 7 s, 250 s) is there from the first run. Presets, the device
-  nickname and the offset live only on the phone.
-- **Water temperature offset.** Calibrate against a thermometer: every temperature shown is
-  shifted, and the setpoint sent to the machine is corrected the other way.
-- **Presets you did not save are kept too.** Brewing with settings that match no preset keeps them as the
-  last-used profile under the name `7 • 7 • 92°C` (pre-soak • hold • temperature), so the widgets show
-  and brew with exactly what you last used.
-- **Two home-screen widgets.** The row widget: dimmed with a Search button until it has reached the
-  machine, then Extract / Heat & Extract / Purge, and a running timer with Stop while brewing. The
-  one-cell widget: a square with a single button that steps through a cycle you compose in Settings from
-  Purge, Heat & Brew, Extract, Heat and Stop (default purge → stop → brew → stop → purge → stop); its only text is
-  the brew state a brew step will send. Both widgets show a small red dot at their top right, and the
-  app's battery readout flashes red, from the charge set in Settings (30 % by default) down. A widget tap always wins: if the app holds the link, the app drops it
-  and closes, and the tap runs on the widget's own link. Connect shows until a status frame has arrived and Stop takes over
-  while the machine runs; whenever the link is lost the widgets go back to Search / Connect, and the cycle goes back to its first step; after its last step it starts over 30 s later with the link dropped. Each tap is
-  one Bluetooth session: connect, send, wait for the machine's state to confirm the command (a spinner
-  meanwhile; the cycle only moves on once it has). The link then stays open for ten minutes after the last tap, or only 30 s once the cycle's last step has run,
-  held by a small foreground service, so the next tap sends within about 10 ms instead of reconnecting; a tap
-  on a cold link sends about 1 s after the touch. The widgets never scan, so they never need location; while
-  the app itself holds the link, the app lets go and closes so the tap can run. Ten quiet minutes drop the
-  link and the service, and nothing polls in the background.
-- **No brew on unconfirmed settings.** In the app a brew starts only once the machine has read back all
-  five settings it was sent (temperature, flow, pre-soak, hold, extraction); a rejected or unanswered
-  set, or a machine error, greys the brew buttons.
-- **The widgets keep two states and nothing else.** The *brew state* is the five values the app last set
-  on the machine and saw read back; only the app changes it (choose a preset, or drag a meter), and the
-  one-cell button shows it as `pre-soak • hold • temperature`. The *purge state* is the flow and seconds
-  from Settings with no pre-soak or hold. A widget purge sends the purge state and starts; a widget brew
-  sends the brew state, waits for the machine to read all five values back, and only then starts, so a
-  purge can never leave a brew on the wrong settings. A widget command has half a second to be
-  acknowledged; after that nothing more is sent and the button stays put.
-- **Connects by itself.** Opening the app, or coming back to it, starts the search for the machine; the
-  name bar still reconnects on a tap.
-- **Offline by design.** The app never touches the network on its own. The link is held while the
-  app is on screen and for 30 s after you leave it, then dropped and the page is paused. Before
-  connecting, the whole UI is shown greyed out with the values the machine last reported.
-- **Updates on request.** Settings has a check button: one HTTPS request to this repository's GitHub
-  Releases, and, if you accept, the APK download. The download is checked against the SHA-256 in the
-  release notes and against the installed app's signing certificate before Android's installer is
-  asked to install it. Nothing is checked automatically.
-- **Browser version.** `k2.html` is the same UI; opened in Chrome it talks to the machine through
-  Web Bluetooth (phone or laptop), no install needed.
-
-## Architecture
+## System diagram
 
 ```mermaid
 flowchart LR
@@ -146,117 +112,17 @@ flowchart LR
   PY <-- "BLE" --> K2
 ```
 
-The page is one HTML file with no dependencies. On Android it runs in a WebView that serves it (and
-its bundled font) from assets under a private `https://app.sprocontrol.local/` origin; every other
-request is denied. The page never sees Bluetooth directly: it hands complete frames to Java as hex
-and gets notification bytes back the same way, so the protocol code is identical in the APK and in
-the browser. The widgets never touch the page: they keep their own BLE session in `K2Widget.Tap`
-and share state with the app only through preferences.
+## Data flow
 
-## How an app session runs
+1. The app connects, turns on notifications and sends a handshake that reads the machine's settings. It never changes them on connect.
+2. The machine reports its state about once a second: temperature, battery, mode and faults.
+3. Dragging a meter sends one write, then a read. The change counts only when the two match.
+4. A brew button sends the start command if every check passes.
+5. A widget tap opens its own Bluetooth session, does its one job, waits for the acknowledgement and keeps the link for ten minutes.
 
-```mermaid
-flowchart TD
-  A["App opens or returns to the front<br/>(or the name is tapped)"] --> B{"Bonded K2?"}
-  B -- yes --> C["connectGatt"]
-  B -- no --> M{"Address<br/>remembered?"}
-  M -- yes --> D0["Connect to it directly"] --> C
-  M -- no --> S["Scan (asks for location only now)"] --> C
-  D0 -- no answer --> S
-  C --> D["Discover FFF0, enable FFF1 notifications"]
-  D --> E["Wait 300 ms"]
-  E --> F["Handshake, 40 ms apart:<br/>SET_TIME 0x04 · GET_TEMP 0x15 · GET_PARAM 0x17<br/>GET_APPT 0x24 · GET_INFO 0x08 · GET_CUPS 0x06 · GET_STATE 0x00"]
-  F --> G["Status frames ~1/s:<br/>battery · charge · temperature · state · error"]
-  G --> H{"User action"}
-  H -- "arc / bar released, preset chosen" --> I["SET 0x16 or 0x18, then GET"]
-  I --> J{"Read-back matches?"}
-  J -- yes --> K["'saved' · brew state pushed to the widgets"]
-  J -- "no, < 4 tries" --> I
-  J -- no --> L["'not accepted' · brew buttons greyed"]
-  H -- "brew button" --> M2["SET_WORK_STATE 0x02 [mode, 1]"]
-  M2 --> G
-  G -- "pump running" --> N["Timer runs, pre-soak / hold count down"]
-  G -- "complete" --> O["'Brew done', final time kept until the next start"]
-  F -- "a GET went unanswered" --> R["Ask again, up to 4×"] --> F
-  H -- "leave the app" --> Q["30 s later: disconnect, pause page"]
-```
+Session, brew-gate, widget and cycle diagrams: [docs/architecture.md](docs/architecture.md).
 
-## When a brew button is allowed
-
-```mermaid
-flowchart TD
-  T["Heat / Heat & Brew / Extract tapped"] --> A{"Handshake done?<br/>0x15 and 0x17 answered"}
-  A -- no --> X1["'Waiting for the machine'"]
-  A -- yes --> B{"Machine error<br/>in the status frame?"}
-  B -- yes --> X2["The error, nothing sent"]
-  B -- no --> C{"A set still being<br/>read back?"}
-  C -- yes --> X3["'Checking settings'"]
-  C -- no --> D{"Last set rejected<br/>or unanswered?"}
-  D -- yes --> X4["'Not accepted · set it again'"]
-  D -- no --> E{"Shown temperature and the four<br/>work params equal the machine's<br/>last read-back?"}
-  E -- no --> X5["'Not on the machine · set it again'"]
-  E -- yes --> F["SET_WORK_STATE 0x02 [mode, 1]"]
-  F --> G["Stop shown · timers wait for the pump"]
-```
-
-Purge is never gated: it sends the purge state (flow and seconds from Settings, no pre-soak or
-hold), starts, and puts the brew settings back when it ends or is stopped.
-
-## How a widget tap runs
-
-```mermaid
-flowchart TD
-  T["Widget tapped"] --> H{"App holds<br/>the link?"}
-  H -- yes --> R["App drops it and closes"] --> T2["Tap runs again 0.7 s later"]
-  H -- no --> L{"Link still held from<br/>a tap in the last ten minutes?"}
-  L -- "yes, busy" --> Q["Queued behind the running tap"]
-  L -- "yes, idle" --> D["Decide from the newest status frame<br/>(7 ms)"]
-  L -- no --> C["Connect to the bonded K2<br/>or the remembered address<br/>(never a scan, never pairing)"]
-  C --> N["Enable FFF1 notifications"]
-  N --> K["SET_TIME 0x04"]
-  K --> W{"Acknowledged?"}
-  W -- "no, 1.3 s" --> K
-  W -- yes --> D
-  D --> S{"Step"}
-  S -- "Connect" --> S1["Read 0x17 and wait for a status frame,<br/>then show the first step"]
-  S -- "Purge" --> S2["SET 0x18 purge state · START 0x02"]
-  S -- "Heat & Brew / Extract / Heat" --> S3["SET 0x16 + 0x18 brew state<br/>READ 0x15 + 0x17 · all five match?<br/>then START 0x02"]
-  S -- "Stop, or anything while running" --> S4["STOP 0x02"]
-  S2 --> A{"0x02 acknowledged<br/>within 500 ms?"}
-  S3 --> A
-  S4 --> A
-  A -- yes --> OK["Next button shown · cycle advances<br/>(70–230 ms after the tap)"]
-  A -- no --> NO["'No response' · nothing more sent<br/>button stays put"]
-  OK --> HOLD["Link held: ten minutes after the last tap,<br/>30 s once the cycle's last step ran"]
-  HOLD -- "time up" --> DROP["Link dropped · Connect shown<br/>cycle back to step one"]
-```
-
-## The one-button cycle
-
-```mermaid
-stateDiagram-v2
-  [*] --> Connect: no link, or no status frame for 9 s
-  Connect --> Step: a tap reached the machine
-  state Step {
-    [*] --> Purge
-    Purge --> Stop1: acknowledged
-    Stop1 --> HeatBrew: acknowledged, or the machine stopped itself
-    HeatBrew --> Stop2: acknowledged
-    Stop2 --> Purge2: acknowledged, or the machine stopped itself
-    Purge2 --> Stop3: acknowledged
-    Stop3 --> [*]: cycle complete
-  }
-  Step --> Step: tap within ten minutes
-  Step --> Connect: ten quiet minutes, or 30 s after the last step
-  note right of Step
-    The order, each Purge's seconds and the brew
-    state come from Settings. Stop replaces any step
-    while the machine runs. A low battery adds a red
-    dot, a machine fault replaces the icon with a warning.
-  end note
-```
-
-## The protocol in one table
+### The protocol in one table
 
 Frames are `7F LEN_HI LEN_LO CHK CMD DATA…` from the phone and `7E …` from the machine, with
 `LEN` the whole frame length and `CHK` the byte sum of everything else. Details, reply layouts and
@@ -274,108 +140,53 @@ worked examples: [PROTOCOL.md](PROTOCOL.md).
 There is no authentication on the link. That is the machine's design, not something an app can
 add: anyone in range who knows these frames can control it. Bonding gives link encryption only.
 
-## How the protocol was recovered
+## Engineering trade-offs
 
-1. **The official app.** HappyGo (`com.timeyaa.flutter_coffeecup2`, Flutter). Java decompilers only
-   show the Flutter embedding; the logic is AOT-compiled Dart in `libapp.so`. `strings` on that
-   library gave class names (`PcmBlePack`, `BleFrameDecoder`, `PcmDevice`), enum names and the
-   `0000xxxx-0000-1000-8000-00805F9B34FB` UUID base, but no opcodes: integer literals are compiled
-   into the AOT snapshot, not the string pool.
-2. **Sniffing, and why it failed.** The phone (OPPO, Android 14, not rooted) exposes no HCI snoop
-   log: `bluetooth_hci_log` is unset, `/data/misc/bluetooth/logs` is unreadable, `adb bugreport`
-   ships without a btsnoop on this ROM, and Wireshark's `androiddump` was not installed. The one
-   thing available, the btsnooz summary inside `dumpsys bluetooth_manager`, was decoded with a small
-   custom parser (version byte, 64-bit timestamp, zlib body, per-record lengths and deltas): it held
-   only two ATT operations and no payloads. The machine's USB port is charge-only.
-3. **GATT by hand.** nRF Connect, driven over `adb` (`input tap`, `screencap`) so the steps were
-   repeatable, found service `FFF0` with `FFF1` (notify) and `FFF2` (write without response), the
-   bonded name `Hi-t-1292G0_XXXX` and the fact that the machine pushes an 11-byte status frame on its
-   own once notifications are on. Comparing frames across states gave the checksum rule. The official
-   app's aggressive auto-reconnect kept stealing the link, so it was disabled with
-   `pm disable-user` for the duration.
-4. **Reading the Dart.** [blutter](https://github.com/worawit/blutter), built in a throwaway
-   `ubuntu:24.04` container because there was no native toolchain on the laptop, turned `libapp.so`
-   into annotated ARM64 assembly plus an object pool. From there: the frame builder and checksum
-   (`PcmBlePack.sendData`/`check`), every opcode (from the `BleCommand` objects in the pool; list
-   constants are Smi-tagged, i.e. value × 2), the
-   connect sequence with its 300 ms and 40 ms delays (stored as microseconds), the enum tables for
-   states and errors, and the fact that the only AES in the app decrypts firmware downloads, not
-   Bluetooth traffic. That became `PROTOCOL.md` and `pcm_protocol.py`, whose self-check caught that
-   the first hand-computed checksums were wrong, not the code.
-5. **Guess and check against the machine.** Each guessed field was settled by changing one thing at
-   a time and watching the bytes: a setting moved in the official app while its logcat frames were
-   compared, then candidate frames written to the machine from the laptop (`pcm_protocol.py` over
-   bleak) and read back until the spec held byte for byte. That is how the temperature setpoint
-   turned out to be °F, and how the purge length turned out to accept any value from 0 to 255 even
-   though the machine reports a 30–250 s range.
-6. **Validation with a Bluetooth logger.** Two loggers, both `adb logcat`:
-   - HappyGo logs its own traffic (`send data:` / `Receiving data:`), which showed the predicted
-     handshake frames byte-for-byte and in the predicted order.
-   - This app logs every frame it sends and receives under the `K2` tag. Those logs, captured during
-     real sessions, exposed everything the binary could not: the preset temperature is kept in **°F**
-     (the first setpoints sent in °C were silently ignored as below the 100 °F minimum), the machine
-     stores whole °C and reads back `floor(°C × 1.8 + 32)`, long replies arrive in fragments with their
-     own headers, and writes sent in quick succession are sometimes dropped without an echo. The
-     app's read-back check with resend exists because of that log.
-7. **Android got in the way.** The OPPO ROM drops scan results for apps that declare Bluetooth
-   scanning as "never for location", so the app connects to the bonded device directly and only asks
-   for location when it has to scan. The WebView has no Web Bluetooth, hence the Java bridge. A page
-   loaded from `file://` cannot load its own font (cross-origin), hence the private origin. `aapt2`
-   on Windows writes asset paths with backslashes, hence assets are added with `jar`.
-
-### Challenges and how they were solved
-
-| Challenge | Resolution |
-|---|---|
-| Flutter app: no Java to decompile | `strings` for names, blutter for the Dart AOT code |
-| No HCI snoop on an unrooted OPPO | Decoded the `dumpsys` btsnooz buffer (no payloads), then nRF Connect driven over adb |
-| HappyGo stole the Bluetooth link | `pm disable-user` while capturing, re-enabled after |
-| Opcodes invisible in strings | Smi-tagged constants in the assembly, enum names from the object pool |
-| Setpoints ignored by the machine | Logged traffic showed °F; convert and compare read-backs in °C |
-| Writes occasionally dropped | Read back every set and resend up to three times |
-| "Not found" on the first scan | ColorOS location deny list; bonded-device shortcut, just-in-time location |
-| Location prompt on every connect (unbonded phone) | The machine's address is remembered after the first link; later connects, app and widgets, go to it directly without a scan |
-| Widget could not reach an unbonded K2 by address | The K2 may advertise a random address, which a plain address lookup cannot connect to: the address type is kept with the address (the app never pairs with the machine) |
-| Widget waited for a status frame that never came | The K2 only starts its once-a-second status push after it has been given the clock (HappyGo's first command): the widget now sends the clock 300 ms after notify-on, then asks for the state each second; the first status frame arrives about 3 s after connecting |
-| Widget writes silently lost | The phone's stack answers 201 (busy) to a write queued right behind another; the widget checks the result and resends after 60 ms |
-| Widget commands ignored right after connecting | The K2 drops writes for about 400 ms after notifications are enabled (HappyGo waits 300 ms): the first command waits 350 ms, and a read-back that differs or never comes resends the settings, twice at most |
-| Each tap took 4–5 s | Every tap opened a fresh link and waited for the K2's status push, which only starts a few seconds after the clock is sent. Now the link is held for ten sliding minutes (a foreground service keeps the process alive) and a cold tap acts on the last saved state when it is under two minutes old |
-| Widget taps fought the app for the single link | App publishes a short "hold" flag the widget respects |
-| App kept the link alive in the background | 30 s grace after leaving, then disconnect and pause the page |
-| Bundled font not loading in the APK | Private `https://` origin via `shouldInterceptRequest`; assets packaged with `jar` |
-
-## Security notes
-
-The code was reviewed on the assumption that nothing is trusted: not the machine, not stored data,
-not the page.
-
-- The WebView answers requests from assets or denies them; the only network use is the update check
-  the user starts, limited to `https` on GitHub hosts (redirects included), with a size cap, a
-  checksum check and a signing-certificate check before the installer runs.
-- Everything that crosses a boundary is validated: frames (length, checksum, ranges), bridge
-  arguments (hex, lengths, JSON fields), stored presets and remembered values.
-- Device names reach the page JSON-quoted, never as code; preset names are rendered as text.
-- Release builds are not debuggable and are signed with a dedicated key; backups are disabled.
-- The widget's receiver is not exported and its intents are explicit and immutable.
-- No background polling. The one service is the widgets' held link (a visible foreground service that ends after ten quiet minutes), plus one inexact alarm to clear the final brew time.
-
-## Platforms and what runs where
-
-| Where | What | Needs |
+| Choice | Benefit | Cost |
 |---|---|---|
-| **The machine** | iKape K2 portable espresso maker (advertises as `HI-T-…`, service `FFF0`) | Nothing installed; it speaks the PcmBlePack protocol in `PROTOCOL.md`. Any K2 works, not one unit. |
-| **Android phone** | The app (`SproCtrl`), both home-screen widgets, the link service | Android 12 or newer (`minSdk 31`, built against API 34), Bluetooth LE. Permissions: Bluetooth connect and scan, location (asked only when a scan is unavoidable), foreground service (the widgets' held link), install packages (the updater). Tested on an OPPO on ColorOS 14 and on the Pixel 7a emulator (Android 16, no Bluetooth there). No Google services, no network except the update check you trigger. |
-| **Build machine** | `android/build.ps1` | Windows PowerShell 5.1, Android SDK build-tools 35.0.0 and platform 35 (`aapt2`, `d8`, `zipalign`, `apksigner`), a JDK 11+ (`javac`, `jar`, `keytool`), `adb`. No Gradle, no Android Studio needed. Other platforms: the script is 60 lines of tool calls, easy to port. |
-| **Browser** | `k2.html` as a web app over Web Bluetooth | Chrome or Edge on Windows, macOS, Linux, ChromeOS or Android, served over `http://localhost` or HTTPS. Not Firefox, not Safari, not iOS (no Web Bluetooth). Settings and the widgets are Android-only. |
-| **Laptop tools** | `pcm_protocol.py` | Python 3.11+; `bleak` and a Bluetooth adapter only for `send()` and the live probes. |
-| **Tests** | `tests/page_test.html`, `pcm_protocol.py` self-check | Any Chromium browser (headless works: `chrome --headless=new --virtual-time-budget=60000 --dump-dom …`), `python -m http.server`. |
-| **Distribution** | GitHub Releases | The in-app update check reads `releases/latest` of this repository: the tag, the `.apk` asset and the `sha256` line in the notes. |
-| **Reverse engineering** | one-off, not needed to use or build the app | nRF Connect (Android) driven over `adb`, `adb logcat`, blutter in an `ubuntu:24.04` container to read the vendor app's Dart snapshot, `bleak` on the laptop for the guess-and-check probes. |
+| [One HTML page for the app and the browser](docs/decisions.md#1-one-page-for-the-app-and-the-browser) | The protocol code is written and tested once | Android needs a Java bridge, since a WebView has no Web Bluetooth |
+| [Read back every setting](docs/decisions.md#2-read-back-every-setting) | Dropped writes are caught before a brew | A short wait after each change |
+| [Widgets keep only two states](docs/decisions.md#3-widgets-keep-two-states) | A purge cannot leave a brew on the wrong settings | Changes made on the machine itself are not picked up by the widgets |
+| [Hold the widget link for ten minutes](docs/decisions.md#4-hold-the-widget-link-for-ten-minutes) | The next tap is sent in about 10 ms, not 4–5 s | A visible notification, and no other phone can connect meanwhile |
+| [Build with the SDK tools, no Gradle](docs/decisions.md#5-build-without-gradle) | A short script and no build dependencies | No Android Studio project; steps are maintained by hand |
+| [Manual updates from GitHub](docs/decisions.md#6-manual-updates-checked-by-signature) | The app stays offline by default | Users have to check for updates themselves |
 
-## Build and install
+## Tech stack
 
-Requirements: Android SDK build-tools 35, platform 35, a JDK (Android Studio's works) and `adb`.
-No Gradle.
+| Part | Built with |
+|---|---|
+| Interface | HTML, CSS, JavaScript and SVG in one file, Nunito font |
+| Android app | Java, Android SDK 35 build tools, `minSdk 31`, no libraries |
+| Browser version | Web Bluetooth |
+| Laptop library | Python 3.11+, [`bleak`](https://github.com/hbldh/bleak) for sending |
+| Demo and media | Simulated machine in JavaScript, Playwright |
+
+## Prerequisites
+
+| To | You need |
+|---|---|
+| Use the app | Android 12 or newer with Bluetooth LE, and an iKape K2 |
+| Use the browser version | Chrome or Edge (not Firefox, Safari or iOS), over `localhost` or HTTPS |
+| Build the APK | Android SDK build-tools 35.0.0 and platform 35, JDK 11 or newer, `adb` |
+| Run the tests | Python 3.11 or newer, and Chrome |
+
+Full table, including what each part was tested on: [Platforms](docs/architecture.md#platforms-and-what-runs-where).
+
+## Quickstart
+
+**Try it without a machine**
+
+```bash
+git clone https://github.com/nyx-ulrix/SproControl
+cd SproControl
+python -m http.server 8765
+```
+
+Open <http://localhost:8765/k2.html?demo>.
+
+**Use it with a K2.** Install the [APK](https://github.com/nyx-ulrix/SproControl/releases), close the official app, switch the machine on and open SproCtrl. It finds the machine by itself. [Getting started](docs/guides/getting-started.md) walks through the first brew.
+
+**Build it**
 
 ```powershell
 powershell -File android/build.ps1            # release: not debuggable, release key
@@ -383,29 +194,26 @@ powershell -File android/build.ps1 -Debug     # debuggable, debug key
 powershell -File android/build.ps1 -Install   # ...and push to the connected phone
 ```
 
-The first release build creates `~/.android/sprocontrol-release.jks` and its password file next to
-it; back both up, updates must be signed with the same key. Pair the machine once (in the app, or
-with any BLE tool), then tap the name to connect.
+On Linux or macOS use `android/build.sh`. The first release build on Windows creates a signing key in `~/.android/`; back it up, because updates must be signed with the same key.
 
-### Publishing a release
+## Configuration
 
-Tag the commit (`v1.0.0`), attach `android/out/k2.apk` (renamed, e.g. `SproControl-1.0.0.apk`) and
-put the `sha256 …` line that `build.ps1` prints into the release notes; the app's update check reads
-the tag, the `.apk` asset and that checksum.
+There are no environment variables. Presets, offset, purge, the widget cycle and the low-battery threshold are set on the app's Settings page. Stored keys are listed in the [bridge reference](docs/reference/js-bridge.md).
 
-### Browser
+## Testing
 
-Serve the repository (`python -m http.server 8765`) and open `k2.html` in Chrome; on a phone, forward
-the port with `adb reverse tcp:8765 tcp:8765`.
+```bash
+python pcm_protocol.py            # encoder and decoder, prints "ok"
+python -m http.server 8765        # then open http://localhost:8765/tests/page_test.html
+```
 
-### Tests
+The page test runs 43 checks against frames captured from a real machine: decoding, checksum rejection, bridge validation, °F conversion, read-back and resend, purge and timers. Headless use is in [Build, test and release](docs/guides/build-and-release.md#test).
 
-- `python pcm_protocol.py` runs the encoder/decoder self-check, including frames captured from the
-  machine.
-- `tests/page_test.html` runs the page's protocol layer in a browser against captured frames: decoding,
-  checksum rejection, bridge validation, °F conversion, read-back and resend, purge, timers.
+## Deployment
 
-## Layout
+The app is published through GitHub Releases, which its update check reads: the tag, the `.apk` file and the `sha256` line in the notes. Steps: [Release](docs/guides/build-and-release.md#release). The browser version is static; [`deploy/deployer.json`](deploy/deployer.json) describes it for a static host.
+
+## Project structure
 
 | Path | What |
 |---|---|
@@ -422,12 +230,18 @@ the port with `adb reverse tcp:8765 tcp:8765`.
 
 ## Documentation
 
-| | |
+| Document | Contents |
 |---|---|
-| Tutorials | [Getting started](docs/guides/getting-started.md) · [Exploring the protocol from a laptop](docs/guides/exploring-the-protocol.md) |
-| How-to | [Browser version and demo](docs/guides/browser.md) · [Widgets](docs/guides/widgets.md) · [Build, test, release](docs/guides/build-and-release.md) |
-| Reference | [BLE protocol](docs/reference/ble-protocol.md) · [JS bridge and stored state](docs/reference/js-bridge.md) · [`pcm_protocol.py`](docs/reference/python.md) · [PROTOCOL.md](PROTOCOL.md) |
-| Help | [Troubleshooting and FAQ](docs/troubleshooting.md) |
+| [Getting started](docs/guides/getting-started.md) | Install, connect and make a first brew |
+| [Features in detail](docs/features.md) | Every behaviour and its rules |
+| [Widgets](docs/guides/widgets.md) · [Browser version](docs/guides/browser.md) | Using them |
+| [Architecture](docs/architecture.md) | Parts, session flows, timing, security, platforms |
+| [How the protocol was recovered](docs/reverse-engineering.md) | The steps, dead ends and fixes |
+| [BLE protocol](docs/reference/ble-protocol.md) · [`PROTOCOL.md`](PROTOCOL.md) | Every frame; the original spec with provenance |
+| [JS bridge](docs/reference/js-bridge.md) · [`pcm_protocol.py`](docs/reference/python.md) | Interfaces and stored state |
+| [Decisions](docs/decisions.md) | What was chosen, why and what it costs |
+| [Build, test and release](docs/guides/build-and-release.md) · [Exploring the protocol](docs/guides/exploring-the-protocol.md) | For developers |
+| [Troubleshooting](docs/troubleshooting.md) | Problems and FAQ |
 
 ## Code map
 
@@ -439,11 +253,11 @@ the interactive view, a single file that opens in any browser
 ([preview](https://raw.githack.com/nyx-ulrix/SproControl/master/graphify-out/graph.html)); `graph.json` is the
 graph itself for tooling.
 
-## Not covered
+## Limitations
 
 Cup history, device-info and schedule replies are not decoded; the flow-speed setting is stored by
-the machine but its effect on the pump was not confirmed; the K2 is the only model tested.
+the machine but its effect on the pump was not confirmed; the K2 is the only model tested. More in [Known limits](docs/architecture.md#known-limits).
 
-## License
+## Licence
 
-MIT, see [LICENSE](LICENSE). Nunito is licensed under the SIL Open Font License 1.1.
+MIT, see [LICENSE](LICENSE). Nunito is licensed under the [SIL Open Font License 1.1](fonts/OFL.txt).

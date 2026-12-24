@@ -16,7 +16,7 @@ Contents: [Transport](#1-transport) · [Frames](#2-frames) · [Session](#3-a-ses
 
 | Item | Value |
 |---|---|
-| Advertised name | `HI-T-…` / `Hi-t-…` (owner's unit: `Hi-t-1292G0_XXXX`); some families `PCM…` |
+| Advertised name | `HI-T-…` / `Hi-t-…`; some families `PCM…` |
 | Address | May be a **random** address: keep the address *type* with the address if you reconnect without scanning |
 | Service | `0000FFF0-0000-1000-8000-00805F9B34FB` |
 | Write (phone → machine) | `FFF2`, **write without response only** |

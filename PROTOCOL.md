@@ -4,7 +4,7 @@ How the HappyGo Android app (v1.0.6, `com.timeyaa.flutter_coffeecup2`) talks to 
 
 The Python port is in [pcm_protocol.py](pcm_protocol.py). Run `python pcm_protocol.py` to execute its self-check.
 
-> **Status:** recovered from the app binary, then verified against a live iKape K2 (`HI-T-1292G0_XXXX`) on 2026-10-13: every handshake frame, the status/temperature/work-parameter replies and all brew commands were confirmed byte-for-byte with the machine's own replies. Sections marked *live* carry what the machine actually did.
+> **Status:** recovered from the app binary, then verified against a live iKape K2 (advertised as `HI-T-…`) on 2026-10-13: every handshake frame, the status/temperature/work-parameter replies and all brew commands were confirmed byte-for-byte with the machine's own replies. Sections marked *live* carry what the machine actually did.
 
 ---
 

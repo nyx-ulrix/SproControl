@@ -8,7 +8,8 @@ cites the Dart symbols) with what SproControl learned by logging real sessions.
 Contents: [Transport](#1-transport) · [Frames](#2-frames) · [Session](#3-a-session-step-by-step) ·
 [Commands](#4-commands) · [Replies](#5-replies) · [State machine](#6-machine-states-and-errors) ·
 [Quirks](#7-quirks-every-client-must-handle) · [Test vectors](#8-test-vectors) ·
-[Implementations](#9-implementations-in-this-repo) · [Unknowns](#10-unknowns)
+[Implementations](#9-implementations-in-this-repo) · [Unknowns](#10-unknowns) ·
+[K2 Pro](#11-k2-pro-cera-pcm03s-max)
 
 ---
 
@@ -299,3 +300,59 @@ Every phone frame here was recomputed with `pcm_protocol.frame()`; the main ones
 
 If you have a K2 and find one of these, `pcm_protocol.py` plus `bleak` is the quickest way to probe
 it: see [Exploring the protocol](../guides/exploring-the-protocol.md).
+
+## 11. K2 Pro (CERA+ PCM03S-MAX)
+
+Observed on one iKape K2 Pro (factory model CERA+ PCM03S-MAX, no display, battery) in December 2026
+with the client in [maxlim0/brewloop](https://github.com/maxlim0/brewloop) (Python, bleak), which
+records the machine next to a BLE scale. Everything above held on the Pro: same service, frames,
+opcodes and `0x15` range (38–96 °C, preset 92 °C), the 4-byte `0x18`, one central at a time,
+`d[0] = 01` in the status frame. What differs or was new:
+
+### 11.1 `0x17` carries the flow range, and it is 1–15
+
+The Pro sends the full 12-byte payload (LEN `0x11`), including `d[10]`, `d[11]`. Decoded on the Pro:
+
+| Field | Value |
+|---|---|
+| flow | 3 |
+| pre-soak | 8 (0–10) |
+| hold | 8 (0–10) |
+| extraction | 30 (30–250) |
+| flow min, max | **1, 15** |
+
+So on the Pro `d[0]` is a number on a 1–15 scale, not low / medium / high. The vendor app showed the
+same values. A client that maps flow to 0..2 would send a near-minimum flow to a Pro; what the machine
+does with 0 was not tried. `0x18` in the 4-byte form, with flow, pre-soak and hold copied from the `0x17`
+read and only extraction changed, was stored and read back (and shown by the vendor app).
+
+### 11.2 Asleep, drowsy, awake
+
+- **Asleep**: some hours after the last use the Pro did not advertise at all (a 15 s scan of every BLE
+  device did not list it). Pressing the machine's button woke it; it then answered at once.
+- **Drowsy**: about 2 h after the last use, button not pressed, it advertised and accepted the
+  connection and notify-on, but did not answer the clock sync. Sending the vendor app's own connect
+  burst (300 ms after notify-on, 40 ms apart: `0x04 0x15 0x17 0x24 0x08 0x06[0] 0x00`) every 3 s for
+  60 s brought 5 notifications: one whole status at 7 s, then `0x17`, `0x24` twice and the first
+  fragment of `0x08`, **each cut to 8 bytes** while LEN said 17, 11 and 20. No clock ack, no status push.
+  A decoder that takes LEN bytes then swallows the start of the next frame and fails its checksum:
+  on a bad checksum drop one byte and search for the next `7E`, instead of dropping the buffer. Live
+  example, a cut `0x17` followed by a whole status: `7E 00 11 1D 17 03 08 00` `7E 00 0B 02 00 01 45 02 31 00 00`;
+  the status must still decode. Settings cannot be read or set in this state; the button
+  wakes it.
+- The vendor app is not exempt: once it connected right after our session and lost the Pro fields
+  (no extraction, flow on 0..2), most likely after a cut `0x17` (inferred). Reopening the app brought
+  them back. Saving from the app while the fields are missing would send the 3-byte `0x18` with flow on
+  0..2.
+
+### 11.3 Timing of a brew, against a scale
+
+- Water heats while the state is still `standby`; `hotExtractioning` began at about **86 °C** and lasted
+  heat-up plus the run: 55 s with soak 8, hold 8, extraction 40 (≈12–15 s to reach 92 °C first).
+- Coffee at the cup lagged the pump by ≈5 s at both ends, and ≈9 g more dripped over the next 48 s.
+- `0x02 [1, 0]` sent while the pump ran (shot started by the button): `standby` 1.1 s later and the
+  flow at the cup dropped at once. One command was enough; it was not dropped like the writes in §7.2.
+- Stop by weight from a scale: stop sent at 15.3 g in the cup, the pump stopped at 18.5 g, then the
+  drip tail. Plan for about 3 g between the command and the pump stopping at a main flow of about 1.8 g/s.
+- Holding the link does not disturb a brew started by the button; status keeps coming at about 1 Hz.
+
